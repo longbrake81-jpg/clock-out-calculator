@@ -1,0 +1,576 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Clock-Out Calculator</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700;800&family=Inter:wght@400;500;600;700&display=swap');
+
+:root{
+  --steel:#1c1f22;
+  --steel-light:#262a2e;
+  --steel-line:#34393e;
+  --paper:#faf6ec;
+  --paper-dim:#f1ecdf;
+  --ink:#2a2723;
+  --ink-soft:#83786a;
+  --ember:#c1572b;
+  --ember-dark:#9c4521;
+  --sage:#4f7b5b;
+  --sage-dark:#365e41;
+  --saffron:#c8932c;
+  --saffron-dark:#96701f;
+  --rust:#a3342a;
+  --rust-dark:#7c2620;
+  --line:rgba(42,39,35,0.14);
+}
+
+*{box-sizing:border-box;}
+body{margin:0;}
+
+.app{
+  font-family:'Inter',system-ui,sans-serif;
+  background:var(--steel);
+  background-image:
+    repeating-linear-gradient(135deg, rgba(255,255,255,0.015) 0px, rgba(255,255,255,0.015) 1px, transparent 1px, transparent 8px);
+  color:var(--paper);
+  min-height:100%;
+  padding:36px 24px 56px;
+}
+
+.app-header{max-width:980px;margin:0 auto 28px;}
+.eyebrow{
+  font-family:'JetBrains Mono',monospace;
+  font-size:11px;
+  letter-spacing:0.18em;
+  color:var(--ember);
+  font-weight:700;
+  margin-bottom:8px;
+}
+.app-header h1{
+  font-size:clamp(26px,4vw,38px);
+  margin:0 0 8px;
+  font-weight:700;
+  letter-spacing:-0.01em;
+}
+.app-header .sub{
+  color:#b9b3a6;
+  margin:0;
+  font-size:15px;
+  max-width:540px;
+  line-height:1.5;
+}
+
+.tabs{
+  max-width:980px;
+  margin:0 auto 22px;
+  display:flex;
+  gap:4px;
+  border-bottom:1px solid var(--steel-line);
+}
+.tab{
+  font-family:'Inter',sans-serif;
+  font-size:13px;
+  font-weight:600;
+  letter-spacing:0.02em;
+  background:none;
+  border:none;
+  color:#8d8678;
+  padding:12px 16px 14px;
+  cursor:pointer;
+  border-bottom:2px solid transparent;
+  transition:color .15s ease, border-color .15s ease;
+}
+.tab:hover{color:var(--paper);}
+.tab.active{color:var(--paper);border-bottom-color:var(--ember);}
+
+.panels{
+  max-width:980px;
+  margin:0 auto;
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:22px;
+  align-items:start;
+}
+@media (max-width:760px){
+  .panels{grid-template-columns:1fr;}
+}
+
+.card{
+  background:var(--steel-light);
+  border:1px solid var(--steel-line);
+  border-radius:10px;
+  padding:24px;
+}
+
+.field-group.hidden{display:none;}
+
+.field{
+  margin-bottom:16px;
+}
+.field label{
+  display:block;
+  font-size:12.5px;
+  font-weight:600;
+  color:#cfc9bb;
+  margin-bottom:6px;
+  letter-spacing:0.01em;
+}
+.field .hint{
+  font-size:11.5px;
+  color:#7c7568;
+  margin-top:5px;
+}
+.field input{
+  width:100%;
+  background:var(--paper);
+  color:var(--ink);
+  border:1px solid transparent;
+  border-radius:7px;
+  padding:10px 12px;
+  font-family:'JetBrains Mono',monospace;
+  font-size:15px;
+  font-weight:500;
+  outline:none;
+}
+.field input:focus{
+  border-color:var(--ember);
+  box-shadow:0 0 0 3px rgba(193,87,43,0.22);
+}
+.field-row{
+  display:grid;
+  grid-template-columns:1fr;
+  gap:12px;
+}
+.field-row .field{min-width:0;}
+.field-row .field input{min-width:0;width:100%;}
+@media (min-width:480px){
+  .field-row{grid-template-columns:1fr 1fr;}
+}
+
+.quick-actions{
+  margin-top:6px;
+  padding-top:16px;
+  border-top:1px dashed var(--steel-line);
+}
+.quick-label{
+  display:block;
+  font-size:11.5px;
+  letter-spacing:0.08em;
+  text-transform:uppercase;
+  color:#8d8678;
+  margin-bottom:10px;
+  font-weight:600;
+}
+.quick-btns{display:flex;gap:8px;flex-wrap:wrap;}
+.quick-btns button{
+  font-family:'Inter',sans-serif;
+  font-size:12.5px;
+  font-weight:600;
+  background:transparent;
+  border:1px solid var(--steel-line);
+  color:var(--paper);
+  padding:8px 12px;
+  border-radius:20px;
+  cursor:pointer;
+  transition:border-color .15s ease, background .15s ease;
+}
+.quick-btns button:hover{border-color:var(--ember);background:rgba(193,87,43,0.12);}
+
+/* Ticket */
+.ticket-card{
+  background:var(--paper);
+  color:var(--ink);
+  position:relative;
+  padding-top:30px;
+  overflow:hidden;
+}
+.ticket-holes{
+  position:absolute;
+  top:14px; left:0; right:0;
+  display:flex;
+  justify-content:space-evenly;
+  color:var(--steel);
+  font-size:10px;
+  opacity:0.55;
+  letter-spacing:2px;
+  padding:0 16px;
+}
+.ticket-body{
+  border-top:1px dashed var(--ink-soft);
+  padding-top:18px;
+}
+.ticket-label{
+  font-size:11.5px;
+  text-transform:uppercase;
+  letter-spacing:0.12em;
+  color:var(--ink-soft);
+  font-weight:700;
+  margin-bottom:6px;
+}
+.ticket-time{
+  font-family:'JetBrains Mono',monospace;
+  font-size:clamp(34px,6vw,46px);
+  font-weight:800;
+  line-height:1;
+  letter-spacing:-0.01em;
+}
+.day-flag{
+  display:inline-block;
+  margin-top:6px;
+  font-size:11.5px;
+  font-weight:700;
+  color:var(--ember-dark);
+  font-family:'JetBrains Mono',monospace;
+}
+.ticket-stats{
+  margin-top:18px;
+  border-top:1px solid var(--line);
+  padding-top:14px;
+}
+.ticket-stats > div{
+  display:flex;
+  justify-content:space-between;
+  align-items:baseline;
+  padding:6px 0;
+  font-size:13.5px;
+}
+.ticket-stats span{color:var(--ink-soft);}
+.ticket-stats strong{
+  font-family:'JetBrains Mono',monospace;
+  font-weight:700;
+  font-size:14.5px;
+}
+.over-text{color:var(--rust-dark);}
+.under-text{color:var(--sage-dark);}
+
+.stamp{
+  margin-top:20px;
+  display:inline-block;
+  font-family:'JetBrains Mono',monospace;
+  font-weight:800;
+  font-size:13px;
+  letter-spacing:0.14em;
+  padding:7px 16px;
+  border:2.5px solid currentColor;
+  border-radius:6px;
+  transform:rotate(-3deg);
+}
+.stamp.under{color:var(--sage-dark);}
+.stamp.close{color:var(--saffron-dark);}
+.stamp.over{color:var(--rust-dark);}
+
+.warning-note{
+  margin-top:16px;
+  font-size:12.5px;
+  color:var(--rust-dark);
+  background:rgba(163,52,42,0.08);
+  border:1px solid rgba(163,52,42,0.25);
+  border-radius:7px;
+  padding:10px 12px;
+  line-height:1.5;
+}
+
+.footer-note{
+  max-width:980px;
+  margin:26px auto 0;
+  font-size:12px;
+  color:#7c7568;
+  line-height:1.6;
+}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="app-header">
+    <div class="eyebrow">KITCHEN OPS</div>
+    <h1>Clock-Out Calculator</h1>
+    <p class="sub">Figure out exactly when a shift needs to end to stay under the weekly hour limit — or check how an actual clock-out landed.</p>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" data-mode="forward" id="tabForward">Find Clock-Out Time</button>
+    <button class="tab" data-mode="reverse" id="tabReverse">Check Actual Clock-Out</button>
+  </div>
+
+  <div class="panels">
+    <!-- INPUT CARD -->
+    <section class="card">
+      <!-- FORWARD FIELDS -->
+      <div id="forward-fields" class="field-group">
+        <div class="field">
+          <label for="f-currentHours">Current Hours Worked This Week</label>
+          <input type="number" id="f-currentHours" step="0.0001" min="0" value="32.5333">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="f-startTime">Shift Start Time</label>
+            <input type="time" id="f-startTime" value="15:30">
+          </div>
+          <div class="field">
+            <label for="f-breakMin">Unpaid Break (minutes)</label>
+            <input type="number" id="f-breakMin" step="1" min="0" value="30">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="f-weeklyLimit">Weekly Hour Limit</label>
+            <input type="number" id="f-weeklyLimit" step="0.1" min="0" value="40.0">
+          </div>
+          <div class="field">
+            <label for="f-buffer">Buffer Under Limit (minutes)</label>
+            <input type="number" id="f-buffer" step="1" min="0" value="10">
+          </div>
+        </div>
+        <div class="quick-actions">
+          <span class="quick-label">Quick-set buffer</span>
+          <div class="quick-btns">
+            <button data-buffer="10">10 min under</button>
+            <button data-buffer="15">15 min under</button>
+            <button data-buffer="30">30 min under</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- REVERSE FIELDS -->
+      <div id="reverse-fields" class="field-group hidden">
+        <div class="field">
+          <label for="r-currentHours">Current Hours Worked This Week</label>
+          <input type="number" id="r-currentHours" step="0.0001" min="0" value="32.55">
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="r-startTime">Shift Start Time</label>
+            <input type="time" id="r-startTime" value="14:31">
+          </div>
+          <div class="field">
+            <label for="r-breakMin">Unpaid Break (minutes)</label>
+            <input type="number" id="r-breakMin" step="1" min="0" value="45">
+          </div>
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="r-clockOut">Actual Clock-Out Time</label>
+            <input type="time" id="r-clockOut" value="22:30">
+          </div>
+          <div class="field">
+            <label for="r-weeklyLimit">Weekly Hour Limit</label>
+            <input type="number" id="r-weeklyLimit" step="0.1" min="0" value="40.0">
+          </div>
+        </div>
+        <p class="hint">If the clock-out time is earlier in the clock than the start time, it's treated as landing after midnight.</p>
+      </div>
+    </section>
+
+    <!-- TICKET / RESULT CARD -->
+    <section class="card ticket-card">
+      <div class="ticket-holes">○ ○ ○ ○ ○ ○ ○ ○ ○ ○ ○ ○</div>
+
+      <div id="forward-result" class="ticket-body">
+        <div class="ticket-label">Clock out by</div>
+        <div class="ticket-time" id="clockOutTime">--:-- --</div>
+        <div class="day-flag" id="dayFlag" style="display:none;">+1 DAY</div>
+
+        <div id="forwardWarning" class="warning-note" style="display:none;"></div>
+
+        <div class="ticket-stats">
+          <div><span>Weekly hours at clock-out</span><strong id="weeklyAtClockout">--</strong></div>
+          <div><span id="minutesUnderLabelFwd">Under weekly limit by</span><strong id="minutesUnderFwd">--</strong></div>
+        </div>
+        <div class="stamp" id="stampFwd">—</div>
+      </div>
+
+      <div id="reverse-result" class="ticket-body hidden">
+        <div class="ticket-label">Weekly total hours</div>
+        <div class="ticket-time" id="weeklyTotalRev">--</div>
+
+        <div class="ticket-stats">
+          <div><span>Shift length</span><strong id="shiftLengthRev">--</strong></div>
+          <div><span>Worked time (after break)</span><strong id="workedTimeRev">--</strong></div>
+          <div><span>Worked hours (decimal)</span><strong id="workedDecRev">--</strong></div>
+          <div><span id="minutesLabelRev">Minutes under limit</span><strong id="minutesRev">--</strong></div>
+        </div>
+        <div class="stamp" id="stampRev">—</div>
+      </div>
+    </section>
+  </div>
+
+  <p class="footer-note">Times are calculated to the minute. "Under / Close / Over" reflects whether the resulting weekly total is more than 15 minutes under the limit, within 15 minutes of it, or past it.</p>
+</div>
+
+<script>
+function parseTimeToMinutes(t){
+  const [h,m] = t.split(':').map(Number);
+  return h*60+m;
+}
+
+function formatMinutesAsClock(totalMinutes){
+  const dayOffset = Math.floor(totalMinutes/1440);
+  const mins = ((totalMinutes % 1440) + 1440) % 1440;
+  let h = Math.floor(mins/60);
+  const m = mins % 60;
+  const period = h >= 12 ? 'PM' : 'AM';
+  let h12 = h % 12;
+  if (h12 === 0) h12 = 12;
+  return { text: `${h12}:${String(m).padStart(2,'0')} ${period}`, dayOffset };
+}
+
+function decHoursToHM(decHours){
+  const sign = decHours < 0 ? '-' : '';
+  const totalMin = Math.round(Math.abs(decHours) * 60);
+  const h = Math.floor(totalMin/60);
+  const m = totalMin % 60;
+  return `${sign}${h}h ${m}m`;
+}
+
+function getStatus(minutesUnderOver){
+  if (minutesUnderOver < 0) return { label:'OVER', cls:'over' };
+  if (minutesUnderOver <= 15) return { label:'CLOSE', cls:'close' };
+  return { label:'UNDER', cls:'under' };
+}
+
+function setStamp(el, status){
+  el.textContent = status.label;
+  el.className = 'stamp ' + status.cls;
+}
+
+// ---------- FORWARD CALC ----------
+function calcForward(){
+  const currentHours = parseFloat(document.getElementById('f-currentHours').value) || 0;
+  const startStr = document.getElementById('f-startTime').value;
+  const breakMin = parseFloat(document.getElementById('f-breakMin').value) || 0;
+  const weeklyLimit = parseFloat(document.getElementById('f-weeklyLimit').value) || 0;
+  const buffer = parseFloat(document.getElementById('f-buffer').value) || 0;
+
+  const warningEl = document.getElementById('forwardWarning');
+
+  if (!startStr){
+    document.getElementById('clockOutTime').textContent = '--:-- --';
+    return;
+  }
+
+  const targetHours = weeklyLimit - (buffer/60);
+  const remainingHours = targetHours - currentHours;
+
+  if (remainingHours < 0){
+    warningEl.style.display = 'block';
+    warningEl.textContent = `Already ${decHoursToHM(Math.abs(remainingHours))} past the target — this employee should not clock in for this shift under the current limit and buffer.`;
+  } else {
+    warningEl.style.display = 'none';
+  }
+
+  const remainingMinutes = remainingHours * 60;
+  const totalOnClockMinutes = remainingMinutes + breakMin;
+  const startMinutes = parseTimeToMinutes(startStr);
+  const clockOutMinutesRaw = startMinutes + totalOnClockMinutes;
+
+  const { text, dayOffset } = formatMinutesAsClock(Math.round(clockOutMinutesRaw));
+  document.getElementById('clockOutTime').textContent = text;
+
+  const dayFlag = document.getElementById('dayFlag');
+  if (dayOffset > 0){
+    dayFlag.style.display = 'inline-block';
+    dayFlag.textContent = dayOffset === 1 ? '+1 DAY' : `+${dayOffset} DAYS`;
+  } else {
+    dayFlag.style.display = 'none';
+  }
+
+  const weeklyHoursAtClockout = currentHours + remainingHours;
+  document.getElementById('weeklyAtClockout').textContent = `${weeklyHoursAtClockout.toFixed(4)} hrs`;
+
+  const minutesUnderOver = (weeklyLimit - weeklyHoursAtClockout) * 60;
+  const label = document.getElementById('minutesUnderLabelFwd');
+  const valueEl = document.getElementById('minutesUnderFwd');
+  if (minutesUnderOver < 0){
+    label.textContent = 'Over weekly limit by';
+    valueEl.textContent = `${Math.abs(minutesUnderOver).toFixed(1)} min`;
+    valueEl.className = 'over-text';
+  } else {
+    label.textContent = 'Under weekly limit by';
+    valueEl.textContent = `${minutesUnderOver.toFixed(1)} min`;
+    valueEl.className = 'under-text';
+  }
+
+  setStamp(document.getElementById('stampFwd'), getStatus(minutesUnderOver));
+}
+
+// ---------- REVERSE CALC ----------
+function calcReverse(){
+  const currentHours = parseFloat(document.getElementById('r-currentHours').value) || 0;
+  const startStr = document.getElementById('r-startTime').value;
+  const breakMin = parseFloat(document.getElementById('r-breakMin').value) || 0;
+  const clockOutStr = document.getElementById('r-clockOut').value;
+  const weeklyLimit = parseFloat(document.getElementById('r-weeklyLimit').value) || 0;
+
+  if (!startStr || !clockOutStr) return;
+
+  const startMinutes = parseTimeToMinutes(startStr);
+  let clockOutMinutes = parseTimeToMinutes(clockOutStr);
+  if (clockOutMinutes < startMinutes) clockOutMinutes += 1440; // crossed midnight
+
+  const shiftLengthMin = clockOutMinutes - startMinutes;
+  const workedTimeMin = shiftLengthMin - breakMin;
+  const workedHoursDec = workedTimeMin / 60;
+  const weeklyTotal = currentHours + workedHoursDec;
+
+  document.getElementById('weeklyTotalRev').textContent = `${weeklyTotal.toFixed(4)} hrs`;
+  document.getElementById('shiftLengthRev').textContent = decHoursToHM(shiftLengthMin/60);
+  document.getElementById('workedTimeRev').textContent = decHoursToHM(workedHoursDec);
+  document.getElementById('workedDecRev').textContent = workedHoursDec.toFixed(4);
+
+  const minutesUnderOver = (weeklyLimit - weeklyTotal) * 60;
+  const label = document.getElementById('minutesLabelRev');
+  const valueEl = document.getElementById('minutesRev');
+  if (minutesUnderOver < 0){
+    label.textContent = 'Over weekly limit by';
+    valueEl.textContent = `${Math.abs(minutesUnderOver).toFixed(1)} min`;
+    valueEl.className = 'over-text';
+  } else {
+    label.textContent = 'Under weekly limit by';
+    valueEl.textContent = `${minutesUnderOver.toFixed(1)} min`;
+    valueEl.className = 'under-text';
+  }
+
+  setStamp(document.getElementById('stampRev'), getStatus(minutesUnderOver));
+}
+
+// ---------- WIRING ----------
+function wireInputs(ids, fn){
+  ids.forEach(id => document.getElementById(id).addEventListener('input', fn));
+}
+
+wireInputs(['f-currentHours','f-startTime','f-breakMin','f-weeklyLimit','f-buffer'], calcForward);
+wireInputs(['r-currentHours','r-startTime','r-breakMin','r-clockOut','r-weeklyLimit'], calcReverse);
+
+document.querySelectorAll('.quick-btns button').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.getElementById('f-buffer').value = btn.dataset.buffer;
+    calcForward();
+  });
+});
+
+const tabForward = document.getElementById('tabForward');
+const tabReverse = document.getElementById('tabReverse');
+tabForward.addEventListener('click', () => {
+  tabForward.classList.add('active');
+  tabReverse.classList.remove('active');
+  document.getElementById('forward-fields').classList.remove('hidden');
+  document.getElementById('reverse-fields').classList.add('hidden');
+  document.getElementById('forward-result').classList.remove('hidden');
+  document.getElementById('reverse-result').classList.add('hidden');
+});
+tabReverse.addEventListener('click', () => {
+  tabReverse.classList.add('active');
+  tabForward.classList.remove('active');
+  document.getElementById('reverse-fields').classList.remove('hidden');
+  document.getElementById('forward-fields').classList.add('hidden');
+  document.getElementById('reverse-result').classList.remove('hidden');
+  document.getElementById('forward-result').classList.add('hidden');
+});
+
+calcForward();
+calcReverse();
+</script>
+</body>
+</html>
